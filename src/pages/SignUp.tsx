@@ -47,20 +47,17 @@ export default function SignUp() {
 
             if (error) throw error;
 
-            // Send branded welcome email via Resend
             sendWelcomeEmail(email).catch(err => {
                 console.error('Welcome email dispatch error:', err);
             });
 
-            // If user requires email confirmation (session is null or user unconfirmed), go to verify-email screen
             if (data?.user && !data.session) {
                 navigate(`/verify-email?email=${encodeURIComponent(email)}`);
             } else {
-                // Otherwise if confirmation is turned off in Supabase, enter studio directly
                 navigate('/');
             }
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Unable to create account');
         } finally {
             setLoading(false);
         }
@@ -69,13 +66,13 @@ export default function SignUp() {
     return (
         <AuthLayout
             title="Create your Studio"
-            subtitle="Start writing your next blockbuster today."
+            subtitle="Start writing your next screenplay today."
         >
-            <form className="space-y-5" onSubmit={handleSignUp}>
+            <form className="space-y-4" onSubmit={handleSignUp}>
                 {error && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-lg text-sm flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                        {error}
+                    <div className="bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm flex items-center gap-2.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
+                        <span>{error}</span>
                     </div>
                 )}
 
@@ -86,7 +83,8 @@ export default function SignUp() {
                     autoComplete="email"
                     required
                     variant="glass"
-                    placeholder="Email address"
+                    label="Email address"
+                    placeholder="writer@studio.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     startIcon={<Mail className="h-4 w-4" />}
@@ -96,9 +94,11 @@ export default function SignUp() {
                     id="password"
                     name="password"
                     type="password"
+                    autoComplete="new-password"
                     required
                     variant="glass"
-                    placeholder="Password (min 6 chars)"
+                    label="Password"
+                    placeholder="Minimum 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     startIcon={<Lock className="h-4 w-4" />}
@@ -108,9 +108,11 @@ export default function SignUp() {
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
+                    autoComplete="new-password"
                     required
                     variant="glass"
-                    placeholder="Confirm Password"
+                    label="Confirm password"
+                    placeholder="Re-enter password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     startIcon={<Lock className="h-4 w-4" />}
@@ -133,19 +135,19 @@ export default function SignUp() {
             <div className="mt-8">
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-700" />
+                        <div className="w-full border-t border-gray-200 dark:border-gray-800" />
                     </div>
-                    <div className="relative flex justify-center text-sm">
-                        <span className="px-4 bg-[#030712] text-gray-500">
+                    <div className="relative flex justify-center text-xs">
+                        <span className="px-4 bg-paper dark:bg-bg-primary text-gray-500">
                             Already have an account?
                         </span>
                     </div>
                 </div>
 
-                <div className="mt-6 flex justify-center">
+                <div className="mt-5 flex justify-center">
                     <Link
                         to="/login"
-                        className="text-sm font-semibold text-accent-400 hover:text-accent-300 transition-colors"
+                        className="text-sm font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-500 dark:hover:text-accent-300 transition-colors"
                     >
                         Sign in to your account &rarr;
                     </Link>

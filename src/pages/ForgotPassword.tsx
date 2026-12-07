@@ -4,8 +4,7 @@ import { supabase } from '../lib/supabase';
 import { AuthLayout } from '../auth/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Mail, Lock, KeyRound, ArrowLeft, CheckCircle2, Moon, Sun } from 'lucide-react';
-import { useTheme } from '../components/ThemeProvider';
+import { Mail, Lock, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 export default function ForgotPassword() {
     const [step, setStep] = useState<'request' | 'verify'>('request');
@@ -17,9 +16,7 @@ export default function ForgotPassword() {
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
     const navigate = useNavigate();
-    const { theme, setTheme } = useTheme();
 
-    // Step 1: Send reset email / OTP code
     const handleSendResetEmail = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -33,14 +30,13 @@ export default function ForgotPassword() {
 
             if (error) throw error;
             setStep('verify');
-        } catch (err: any) {
-            setError(err.message || 'Failed to send password reset email.');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to send password reset email.');
         } finally {
             setLoading(false);
         }
     };
 
-    // Step 2: Verify 6-digit OTP code & set new password
     const handleVerifyOtpAndReset = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -65,7 +61,6 @@ export default function ForgotPassword() {
         }
 
         try {
-            // 1. Verify OTP with Supabase Recovery flow
             const { error: otpError } = await supabase.auth.verifyOtp({
                 email: email.trim(),
                 token: otp.trim(),
@@ -74,7 +69,6 @@ export default function ForgotPassword() {
 
             if (otpError) throw otpError;
 
-            // 2. Set the new password for the authenticated user
             const { error: updateError } = await supabase.auth.updateUser({
                 password,
             });
@@ -85,8 +79,8 @@ export default function ForgotPassword() {
             setTimeout(() => {
                 navigate('/');
             }, 2500);
-        } catch (err: any) {
-            setError(err.message || 'Invalid or expired code. Please try requesting a new one.');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Invalid or expired code. Please try requesting a new one.');
         } finally {
             setLoading(false);
         }
@@ -101,27 +95,13 @@ export default function ForgotPassword() {
                     : `We sent a 6-digit code to ${email}`
             }
         >
-            <Button
-                variant="ghost"
-                size="sm"
-                className="absolute top-4 right-4 h-9 w-9 p-0"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-                {theme === 'dark' ? (
-                    <Sun className="h-4 w-4" />
-                ) : (
-                    <Moon className="h-4 w-4" />
-                )}
-                <span className="sr-only">Toggle theme</span>
-            </Button>
-
             {success ? (
                 <div className="space-y-6">
-                    <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 p-4 rounded-2xl flex items-start gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
                         <div className="text-sm">
-                            <p className="font-semibold text-emerald-300">Password Reset Successfully!</p>
-                            <p className="mt-1 text-emerald-400/90">
+                            <p className="font-semibold text-emerald-800 dark:text-emerald-300">Password Reset Successfully!</p>
+                            <p className="mt-1 opacity-90">
                                 Your password has been updated. Redirecting you to the studio...
                             </p>
                         </div>
@@ -129,38 +109,37 @@ export default function ForgotPassword() {
 
                     <Button
                         variant="primary"
+                        size="lg"
                         className="w-full"
                         onClick={() => navigate('/')}
                     >
-                        Go to Dashboard
+                        Go to Studio
                     </Button>
                 </div>
             ) : step === 'request' ? (
-                <form className="space-y-6" onSubmit={handleSendResetEmail}>
+                <form className="space-y-5" onSubmit={handleSendResetEmail}>
                     {error && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-lg text-sm flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                            {error}
+                        <div className="bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm flex items-center gap-2.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
+                            <span>{error}</span>
                         </div>
                     )}
 
-                    <div className="space-y-4">
-                        <Input
-                            id="email"
-                            name="email"
-                            type="email"
-                            autoComplete="email"
-                            required
-                            variant="glass"
-                            label="Email address"
-                            placeholder="writer@studio.com"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            startIcon={<Mail className="h-4 w-4" />}
-                        />
-                    </div>
+                    <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        variant="glass"
+                        label="Email address"
+                        placeholder="writer@studio.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        startIcon={<Mail className="h-4 w-4" />}
+                    />
 
-                    <div className="pt-2">
+                    <div className="pt-1">
                         <Button
                             type="submit"
                             disabled={loading}
@@ -173,11 +152,11 @@ export default function ForgotPassword() {
                         </Button>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-gray-500 pt-2">
+                    <div className="flex items-center justify-center text-xs pt-1">
                         <button
                             type="button"
                             onClick={() => setStep('verify')}
-                            className="text-accent-400 hover:text-accent-300 transition-colors"
+                            className="font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-500 dark:hover:text-accent-300 transition-colors cursor-pointer"
                         >
                             Already have a code? Enter it here &rarr;
                         </button>
@@ -186,26 +165,26 @@ export default function ForgotPassword() {
                     <div className="pt-2 text-center">
                         <Link
                             to="/login"
-                            className="inline-flex items-center gap-2 text-sm font-semibold text-accent-400 hover:text-accent-300 transition-colors"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                         >
                             <ArrowLeft className="h-4 w-4" /> Back to Sign In
                         </Link>
                     </div>
                 </form>
             ) : (
-                <form className="space-y-5" onSubmit={handleVerifyOtpAndReset}>
+                <form className="space-y-4" onSubmit={handleVerifyOtpAndReset}>
                     {error && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-lg text-sm flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                            {error}
+                        <div className="bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm flex items-center gap-2.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
+                            <span>{error}</span>
                         </div>
                     )}
 
-                    <div className="bg-accent-500/10 border border-accent-500/20 text-accent-300 p-3 rounded-lg text-xs">
+                    <div className="bg-accent-500/10 border border-accent-500/20 text-accent-700 dark:text-accent-300 p-3 rounded-xl text-xs">
                         Check your email for the 6-digit code (or click the link inside the email).
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-3.5">
                         <Input
                             id="email"
                             name="email"
@@ -281,13 +260,13 @@ export default function ForgotPassword() {
                         <button
                             type="button"
                             onClick={() => setStep('request')}
-                            className="text-gray-400 hover:text-gray-200 transition-colors inline-flex items-center gap-1"
+                            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                             <ArrowLeft className="h-3 w-3" /> Resend Code
                         </button>
                         <Link
                             to="/login"
-                            className="text-accent-400 hover:text-accent-300 transition-colors"
+                            className="font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-500 dark:hover:text-accent-300 transition-colors"
                         >
                             Back to Sign In
                         </Link>

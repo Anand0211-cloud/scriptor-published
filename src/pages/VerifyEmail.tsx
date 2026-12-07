@@ -10,7 +10,8 @@ export default function VerifyEmail() {
     const navigate = useNavigate();
     const queryEmail = searchParams.get('email') || '';
 
-    const [email, setEmail] = useState(queryEmail);
+    const [customEmail, setCustomEmail] = useState(queryEmail);
+    const email = queryEmail || customEmail;
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
     const [verifying, setVerifying] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -22,24 +23,15 @@ export default function VerifyEmail() {
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     useEffect(() => {
-        if (queryEmail) {
-            setEmail(queryEmail);
-        }
-    }, [queryEmail]);
-
-    useEffect(() => {
         if (countdown <= 0) return;
         const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
         return () => clearTimeout(timer);
     }, [countdown]);
 
-    // Handle single digit changes
     const handleOtpChange = (index: number, value: string) => {
-        // Handle multi-character paste or typed character
         const cleanVal = value.replace(/[^0-9a-zA-Z]/g, '');
-        
+
         if (cleanVal.length > 1) {
-            // User pasted into a box
             handlePasteData(cleanVal);
             return;
         }
@@ -49,12 +41,10 @@ export default function VerifyEmail() {
         setOtp(newOtp);
         setErrorMsg(null);
 
-        // Auto focus next input
         if (cleanVal && index < 5) {
             inputRefs.current[index + 1]?.focus();
         }
 
-        // Auto submit if all 6 filled
         if (cleanVal && index === 5) {
             const fullCode = newOtp.join('');
             if (fullCode.length === 6) {
@@ -112,14 +102,12 @@ export default function VerifyEmail() {
         setErrorMsg(null);
 
         try {
-            // Attempt signup verification first
             let result = await supabase.auth.verifyOtp({
                 email: targetEmail,
                 token: token,
                 type: 'signup'
             });
 
-            // If failed with signup type, try 'email' type as fallback
             if (result.error) {
                 const retryResult = await supabase.auth.verifyOtp({
                     email: targetEmail,
@@ -135,11 +123,10 @@ export default function VerifyEmail() {
                 throw result.error;
             }
 
-            // Successfully verified! Redirect to Email Confirmed page
             navigate('/email-confirmed');
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('OTP Verification error:', err);
-            setErrorMsg(err.message || 'Invalid or expired confirmation code. Please check and try again.');
+            setErrorMsg(err instanceof Error ? err.message : 'Invalid or expired confirmation code. Please check and try again.');
         } finally {
             setVerifying(false);
         }
@@ -159,10 +146,10 @@ export default function VerifyEmail() {
 
             if (error) throw error;
             setResendSuccess(true);
-            setCountdown(60); // 60s cooldown
-        } catch (err: any) {
+            setCountdown(60);
+        } catch (err: unknown) {
             console.error('Error resending confirmation code:', err);
-            setErrorMsg(err.message || 'Failed to resend confirmation email.');
+            setErrorMsg(err instanceof Error ? err.message : 'Failed to resend confirmation email.');
         } finally {
             setResending(false);
         }
@@ -176,49 +163,47 @@ export default function VerifyEmail() {
             subtitle="Enter the 6-digit code or click the confirmation link in your email."
         >
             <div className="space-y-6">
-                {/* Header Icon */}
                 <div className="flex justify-center">
-                    <div className="h-16 w-16 rounded-2xl bg-accent-500/10 border border-accent-500/20 text-accent-400 flex items-center justify-center shadow-lg shadow-accent-500/10">
-                        <Mail className="h-8 w-8" />
+                    <div className="h-14 w-14 rounded-2xl bg-accent-500/10 border border-accent-500/20 text-accent-500 flex items-center justify-center shadow-lg shadow-accent-500/10">
+                        <Mail className="h-7 w-7" />
                     </div>
                 </div>
 
                 {/* Email Display */}
-                <div className="text-center space-y-1">
-                    <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
+                <div className="text-center space-y-1.5">
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 uppercase tracking-wider font-bold">
                         Verification sent to
                     </p>
                     {queryEmail ? (
-                        <p className="text-sm font-semibold text-white font-mono bg-gray-900/60 border border-gray-800 rounded-lg py-1.5 px-3 inline-block max-w-full truncate">
+                        <p className="text-sm font-semibold text-gray-900 dark:text-white font-mono bg-gray-100 dark:bg-gray-900/70 border border-gray-200 dark:border-gray-800 rounded-xl py-2 px-3.5 inline-block max-w-full truncate">
                             {email}
                         </p>
                     ) : (
                         <input
                             type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            value={customEmail}
+                            onChange={(e) => setCustomEmail(e.target.value)}
                             placeholder="Enter your email address"
-                            className="w-full bg-gray-900/60 border border-gray-800 rounded-lg py-2 px-3 text-sm text-white text-center focus:outline-none focus:border-accent-500 transition-colors"
+                            className="w-full bg-gray-100 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 rounded-xl py-2.5 px-3 text-base sm:text-sm text-gray-900 dark:text-white text-center focus:outline-none focus:border-accent-500 transition-colors"
                         />
                     )}
                 </div>
 
-                {/* Error & Success Messages */}
                 {errorMsg && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-3 rounded-lg text-xs flex items-start gap-2 animate-shake">
+                    <div className="bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 p-3 rounded-xl text-xs flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                         <span>{errorMsg}</span>
                     </div>
                 )}
 
                 {resendSuccess && (
-                    <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-3 rounded-lg text-xs flex items-center justify-center gap-2">
+                    <div className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 p-3 rounded-xl text-xs flex items-center justify-center gap-2">
                         <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        <span>A fresh code & confirmation link has been sent!</span>
+                        <span>A fresh code &amp; confirmation link has been sent!</span>
                     </div>
                 )}
 
-                {/* 6-Digit OTP Input Form */}
+                {/* Responsive 6-Digit OTP Input Form */}
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -227,24 +212,26 @@ export default function VerifyEmail() {
                     className="space-y-4"
                 >
                     <div>
-                        <label className="block text-xs font-semibold text-gray-300 text-center mb-3">
+                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 text-center mb-3">
                             Enter 6-Digit Confirmation Code
                         </label>
-                        <div className="flex justify-center gap-2 sm:gap-3" onPaste={handlePaste}>
+                        <div className="flex justify-center gap-1.5 sm:gap-2.5" onPaste={handlePaste}>
                             {otp.map((digit, idx) => (
                                 <input
                                     key={idx}
                                     ref={(el) => { inputRefs.current[idx] = el; }}
                                     type="text"
                                     inputMode="numeric"
+                                    autoComplete="one-time-code"
                                     maxLength={1}
                                     value={digit}
                                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                                    className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold font-mono rounded-xl border transition-all duration-200 outline-none
+                                    aria-label={`Digit ${idx + 1}`}
+                                    className={`flex-1 max-w-[48px] h-12 sm:h-14 text-center text-xl sm:text-2xl font-bold font-mono rounded-xl border transition-all duration-200 outline-none
                                         ${digit
-                                            ? 'border-accent-500 bg-accent-500/10 text-white shadow-sm shadow-accent-500/20'
-                                            : 'border-gray-800 bg-gray-900/60 text-gray-200 focus:border-accent-500/60 focus:bg-gray-900'
+                                            ? 'border-accent-500 bg-accent-500/10 text-gray-900 dark:text-white shadow-xs shadow-accent-500/20'
+                                            : 'border-gray-200 dark:border-gray-800 bg-gray-100/80 dark:bg-gray-900/60 text-gray-900 dark:text-gray-200 focus:border-accent-500 focus:bg-white dark:focus:bg-gray-900'
                                         }
                                     `}
                                 />
@@ -273,20 +260,18 @@ export default function VerifyEmail() {
                     </Button>
                 </form>
 
-                {/* Divider / Info */}
                 <div className="relative flex py-1 items-center">
-                    <div className="flex-grow border-t border-gray-800"></div>
-                    <span className="flex-shrink mx-3 text-[11px] text-gray-500 uppercase tracking-wider font-medium">Or</span>
-                    <div className="flex-grow border-t border-gray-800"></div>
+                    <div className="flex-grow border-t border-gray-200 dark:border-gray-800" />
+                    <span className="flex-shrink mx-3 text-[11px] text-gray-400 uppercase tracking-wider font-medium">Or</span>
+                    <div className="flex-grow border-t border-gray-200 dark:border-gray-800" />
                 </div>
 
                 <div className="text-center">
-                    <p className="text-xs text-gray-400 leading-relaxed max-w-xs mx-auto">
-                        You can also click the <strong>Confirm your email</strong> link sent to your inbox.
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-xs mx-auto">
+                        You can also click the <strong className="text-gray-800 dark:text-gray-200">Confirm your email</strong> link sent to your inbox.
                     </p>
                 </div>
 
-                {/* Resend & Back to Login */}
                 <div className="space-y-3 pt-1">
                     {email && (
                         <Button
@@ -295,17 +280,17 @@ export default function VerifyEmail() {
                             size="default"
                             disabled={resending || countdown > 0}
                             onClick={handleResend}
-                            className="w-full text-xs font-semibold gap-2 border-gray-800 bg-gray-900/50 hover:bg-gray-800 text-gray-300"
+                            className="w-full text-xs font-semibold gap-2"
                         >
                             <RefreshCw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} />
                             {countdown > 0 ? `Resend code in ${countdown}s` : 'Resend confirmation code'}
                         </Button>
                     )}
 
-                    <div className="text-center pt-2">
+                    <div className="text-center pt-1">
                         <Link
                             to="/login"
-                            className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-gray-400 hover:text-white transition-colors"
+                            className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                         >
                             <ArrowLeft className="h-3.5 w-3.5" />
                             Back to Login

@@ -27,6 +27,21 @@ export interface ScriptSceneInfo {
     blockCount: number;
 }
 
+export interface AutofocusTarget {
+    id: string;
+    offset: number | 'start' | 'end';
+}
+
+export interface ScriptStats {
+    words: number;
+    scenes: number;
+    characters: number;
+    dialogueBlocks: number;
+    blocksCount: number;
+    estimatedPages: number;
+    estimatedMinutes: number;
+}
+
 // Industry standard formatting rules
 export const TYPE_MAP: Record<BlockType, string> = {
     scene: 'SCENE HEADING',
@@ -54,6 +69,12 @@ const DEFAULT_INITIAL_BLOCKS: ScriptBlock[] = [
     { id: uuidv4(), type: 'action', content: 'The room is silent.' }
 ];
 
+const MAX_HISTORY = 60;
+
+function cloneBlocks(list: ScriptBlock[]): ScriptBlock[] {
+    return list.map(b => ({ id: b.id, type: b.type, content: b.content }));
+}
+
 export function useEditor(scriptId?: string) {
     const [drafts, setDrafts] = useState<ScriptDraft[]>([]);
     const [activeDraftId, setActiveDraftId] = useState<string>('');
@@ -61,6 +82,8 @@ export function useEditor(scriptId?: string) {
     const [title, setTitle] = useState('Untitled Screenplay');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const { user } = useAuth();
 
     // Stabilize user identity
@@ -68,21 +91,51 @@ export function useEditor(scriptId?: string) {
 
     // Focus tracking
     const [focusedId, setFocusedId] = useState<string | null>(null);
-    const [autofocusId, setAutofocusId] = useState<string | null>(null);
+    const [autofocusTarget, setAutofocusTarget] = useState<AutofocusTarget | null>(null);
+
+    // Undo / Redo history stacks
+    const pastRef = useRef<ScriptBlock[][]>([]);
+    const futureRef = useRef<ScriptBlock[][]>([]);
+    const lastTypingSnapshotRef = useRef<{ blockId: string; timestamp: number }>({ blockId: '', timestamp: 0 });
+    const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
+
+    const syncHistoryCounts = useCallback(() => {
+        setHistoryCounts({ past: pastRef.current.length, future: futureRef.current.length });
+    }, []);
+
+    const clearHistory = useCallback(() => {
+        pastRef.current = [];
+        futureRef.current = [];
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+        syncHistoryCounts();
+    }, [syncHistoryCounts]);
+
+    const pushHistorySnapshot = useCallback((snapshot: ScriptBlock[]) => {
+        pastRef.current = [...pastRef.current.slice(-(MAX_HISTORY - 1)), cloneBlocks(snapshot)];
+        futureRef.current = [];
+        syncHistoryCounts();
+    }, [syncHistoryCounts]);
 
     // Autosave tracking refs
     const initialLoadDone = useRef(false);
     const pendingSave = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Keep active draft blocks in sync with `blocks` in ref for instant switches
+    // Keep active draft blocks in sync with refs via effect for instant switches
     const blocksRef = useRef(blocks);
-    blocksRef.current = blocks;
-
     const draftsRef = useRef(drafts);
-    draftsRef.current = drafts;
-
     const activeDraftIdRef = useRef(activeDraftId);
-    activeDraftIdRef.current = activeDraftId;
+
+    useEffect(() => {
+        blocksRef.current = blocks;
+    }, [blocks]);
+
+    useEffect(() => {
+        draftsRef.current = drafts;
+    }, [drafts]);
+
+    useEffect(() => {
+        activeDraftIdRef.current = activeDraftId;
+    }, [activeDraftId]);
 
     // Fetch script on load
     useEffect(() => {
@@ -90,18 +143,23 @@ export function useEditor(scriptId?: string) {
 
         const loadScript = async () => {
             setLoading(true);
+            setSaveError(null);
             const { data, error } = await supabase
                 .from('scripts')
-                .select('title, content')
+                .select('title, content, last_modified')
                 .eq('id', scriptId)
                 .single();
 
             if (error) {
                 console.error("Error loading script", error);
+                setSaveError('Failed to load script from cloud');
             } else if (data) {
                 setTitle(data.title || 'Untitled Screenplay');
+                if (data.last_modified) {
+                    setLastSavedAt(new Date(data.last_modified));
+                }
 
-                let parsedContent: any = null;
+                let parsedContent: unknown = null;
                 try {
                     parsedContent = typeof data.content === 'string' ? JSON.parse(data.content) : data.content;
                 } catch (e) {
@@ -112,13 +170,20 @@ export function useEditor(scriptId?: string) {
                 let initialActiveId = '';
 
                 // Check if content is structured as Drafts (version 2) or legacy raw blocks array
-                if (parsedContent && typeof parsedContent === 'object' && !Array.isArray(parsedContent) && Array.isArray(parsedContent.drafts)) {
-                    loadedDrafts = parsedContent.drafts;
-                    initialActiveId = parsedContent.activeDraftId || loadedDrafts[0]?.id || '';
+                if (
+                    parsedContent &&
+                    typeof parsedContent === 'object' &&
+                    !Array.isArray(parsedContent) &&
+                    'drafts' in parsedContent &&
+                    Array.isArray((parsedContent as { drafts: unknown }).drafts)
+                ) {
+                    const v2 = parsedContent as { drafts: ScriptDraft[]; activeDraftId?: string };
+                    loadedDrafts = v2.drafts;
+                    initialActiveId = v2.activeDraftId || loadedDrafts[0]?.id || '';
                 } else {
                     // Legacy payload (array of blocks or empty)
-                    let rawBlocks: ScriptBlock[] = Array.isArray(parsedContent) && parsedContent.length > 0
-                        ? parsedContent
+                    const rawBlocks: ScriptBlock[] = Array.isArray(parsedContent) && parsedContent.length > 0
+                        ? (parsedContent as ScriptBlock[])
                         : DEFAULT_INITIAL_BLOCKS;
 
                     const defaultDraftId = uuidv4();
@@ -153,6 +218,7 @@ export function useEditor(scriptId?: string) {
                 setDrafts(loadedDrafts);
                 setActiveDraftId(currentActiveDraft.id);
                 setBlocks(currentActiveDraft.blocks || DEFAULT_INITIAL_BLOCKS);
+                clearHistory();
             }
             setLoading(false);
 
@@ -167,15 +233,17 @@ export function useEditor(scriptId?: string) {
             initialLoadDone.current = false;
             if (pendingSave.current) clearTimeout(pendingSave.current);
         };
-    }, [scriptId, stableUserId]);
+    }, [scriptId, stableUserId, clearHistory]);
 
     // Save script to Supabase (saves active draft + all drafts structure)
-    const saveScript = useCallback(async () => {
-        if (!scriptId || !user) return;
+    const saveScript = useCallback(async (): Promise<boolean> => {
+        if (!scriptId || !user) return false;
         setSaving(true);
+        setSaveError(null);
 
         const currentActiveId = activeDraftIdRef.current;
         const currentBlocks = blocksRef.current;
+        const nowIso = new Date().toISOString();
 
         // Update active draft's blocks & timestamp in draft list
         const updatedDrafts = draftsRef.current.map(d => {
@@ -183,7 +251,7 @@ export function useEditor(scriptId?: string) {
                 return {
                     ...d,
                     blocks: currentBlocks,
-                    lastModified: new Date().toISOString()
+                    lastModified: nowIso
                 };
             }
             return d;
@@ -199,17 +267,22 @@ export function useEditor(scriptId?: string) {
             .from('scripts')
             .update({
                 title: title,
-                content: payload
+                content: payload,
+                last_modified: nowIso,
             })
             .eq('id', scriptId);
 
         if (error) {
             console.error("Failed to save script:", error);
+            setSaveError('Could not save changes');
+            setSaving(false);
+            return false;
         } else {
             setDrafts(updatedDrafts);
+            setLastSavedAt(new Date(nowIso));
+            setSaving(false);
+            return true;
         }
-
-        setSaving(false);
     }, [scriptId, user, title]);
 
     // Autosave Effect
@@ -224,7 +297,7 @@ export function useEditor(scriptId?: string) {
 
         pendingSave.current = setTimeout(() => {
             saveScript();
-        }, 2000);
+        }, 1800);
 
         return () => {
             if (pendingSave.current) {
@@ -266,11 +339,77 @@ export function useEditor(scriptId?: string) {
         return scenes;
     }, [blocks]);
 
+    // Industry-standard screenplay statistics (55 lines per US Letter page ≈ 1 minute screen time)
+    const scriptStats: ScriptStats = useMemo(() => {
+        let words = 0;
+        let scenes = 0;
+        let dialogueBlocks = 0;
+        let estimatedLines = 0;
+        const characterSet = new Set<string>();
+
+        blocks.forEach((b) => {
+            const trimmed = b.content.trim();
+            if (trimmed) {
+                words += trimmed.split(/\s+/).length;
+            }
+            if (b.type === 'scene') {
+                scenes++;
+                estimatedLines += 3 + Math.ceil((trimmed.length || 1) / 60);
+            } else if (b.type === 'character') {
+                if (trimmed) characterSet.add(trimmed.toUpperCase());
+                estimatedLines += 2;
+            } else if (b.type === 'dialogue') {
+                dialogueBlocks++;
+                estimatedLines += 1 + Math.ceil((trimmed.length || 1) / 35);
+            } else if (b.type === 'parenthetical') {
+                estimatedLines += Math.max(1, Math.ceil((trimmed.length || 1) / 28));
+            } else if (b.type === 'transition') {
+                estimatedLines += 3;
+            } else {
+                // action / shot
+                estimatedLines += 1 + Math.ceil((trimmed.length || 1) / 60);
+            }
+        });
+
+        const estimatedPages = Math.max(1, Math.ceil(estimatedLines / 55));
+        return {
+            words,
+            scenes,
+            characters: characterSet.size,
+            dialogueBlocks,
+            blocksCount: blocks.length,
+            estimatedPages,
+            estimatedMinutes: estimatedPages,
+        };
+    }, [blocks]);
+
+    // Undo / Redo operations
+    const undo = useCallback(() => {
+        if (pastRef.current.length === 0) return false;
+        const previous = pastRef.current[pastRef.current.length - 1];
+        pastRef.current = pastRef.current.slice(0, -1);
+        futureRef.current = [...futureRef.current.slice(-(MAX_HISTORY - 1)), cloneBlocks(blocksRef.current)];
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+        setBlocks(previous);
+        syncHistoryCounts();
+        return true;
+    }, [syncHistoryCounts]);
+
+    const redo = useCallback(() => {
+        if (futureRef.current.length === 0) return false;
+        const next = futureRef.current[futureRef.current.length - 1];
+        futureRef.current = futureRef.current.slice(0, -1);
+        pastRef.current = [...pastRef.current.slice(-(MAX_HISTORY - 1)), cloneBlocks(blocksRef.current)];
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+        setBlocks(next);
+        syncHistoryCounts();
+        return true;
+    }, [syncHistoryCounts]);
+
     // Switch between drafts
     const switchDraft = useCallback((targetDraftId: string) => {
         if (targetDraftId === activeDraftIdRef.current) return;
 
-        // 1. Snapshot current active draft blocks
         const currentActiveId = activeDraftIdRef.current;
         const currentBlocks = blocksRef.current;
 
@@ -288,9 +427,9 @@ export function useEditor(scriptId?: string) {
         setActiveDraftId(targetDraftId);
         setBlocks(targetDraft.blocks || DEFAULT_INITIAL_BLOCKS);
         setFocusedId(null);
-        setAutofocusId(null);
+        setAutofocusTarget(null);
+        clearHistory();
 
-        // Immediate persist
         if (scriptId && user) {
             const payload = {
                 version: 2,
@@ -299,7 +438,7 @@ export function useEditor(scriptId?: string) {
             };
             supabase.from('scripts').update({ content: payload }).eq('id', scriptId);
         }
-    }, [scriptId, user]);
+    }, [scriptId, user, clearHistory]);
 
     // Create a new draft with options (copy all, choose scenes, or blank)
     const createDraft = useCallback((options: {
@@ -311,14 +450,12 @@ export function useEditor(scriptId?: string) {
         let newBlocks: ScriptBlock[] = [];
 
         if (options.copyMode === 'all') {
-            // Full clone with fresh block IDs
             newBlocks = blocksRef.current.map(b => ({
                 id: uuidv4(),
                 type: b.type,
                 content: b.content
             }));
         } else if (options.copyMode === 'scenes' && options.selectedSceneIds && options.selectedSceneIds.length > 0) {
-            // Copy only blocks belonging to selected scenes
             const selectedSet = new Set(options.selectedSceneIds);
             let isCurrentSceneSelected = false;
 
@@ -342,14 +479,12 @@ export function useEditor(scriptId?: string) {
                 ];
             }
         } else {
-            // Blank draft
             newBlocks = [
                 { id: uuidv4(), type: 'scene', content: 'INT. SCENE 1 - DAY' },
                 { id: uuidv4(), type: 'action', content: '' }
             ];
         }
 
-        // Save current active draft state first
         const currentActiveId = activeDraftIdRef.current;
         const currentBlocks = blocksRef.current;
 
@@ -370,9 +505,9 @@ export function useEditor(scriptId?: string) {
         setActiveDraftId(newDraftId);
         setBlocks(newBlocks);
         setFocusedId(null);
-        setAutofocusId(null);
+        setAutofocusTarget(null);
+        clearHistory();
 
-        // Immediate persist
         if (scriptId && user) {
             const payload = {
                 version: 2,
@@ -383,7 +518,7 @@ export function useEditor(scriptId?: string) {
         }
 
         return newDraftId;
-    }, [scriptId, user]);
+    }, [scriptId, user, clearHistory]);
 
     // Rename draft
     const renameDraft = useCallback((targetDraftId: string, newName: string) => {
@@ -425,7 +560,6 @@ export function useEditor(scriptId?: string) {
     // Delete draft
     const deleteDraft = useCallback((targetDraftId: string) => {
         if (draftsRef.current.length <= 1) {
-            alert("A screenplay must have at least one draft.");
             return false;
         }
 
@@ -436,6 +570,7 @@ export function useEditor(scriptId?: string) {
             nextActiveId = remainingDrafts[0].id;
             setActiveDraftId(nextActiveId);
             setBlocks(remainingDrafts[0].blocks || DEFAULT_INITIAL_BLOCKS);
+            clearHistory();
         }
 
         setDrafts(remainingDrafts);
@@ -450,49 +585,77 @@ export function useEditor(scriptId?: string) {
         }
 
         return true;
-    }, [scriptId, user]);
+    }, [scriptId, user, clearHistory]);
 
-    // Block editor modifiers
+    // Block editor modifiers (with smart history snapshots)
     const updateBlock = useCallback((id: string, content: string) => {
+        const now = Date.now();
+        const last = lastTypingSnapshotRef.current;
+        if (last.blockId !== id || now - last.timestamp > 900) {
+            pushHistorySnapshot(blocksRef.current);
+        }
+        lastTypingSnapshotRef.current = { blockId: id, timestamp: now };
         setBlocks(prev => prev.map(b => (b.id === id ? { ...b, content } : b)));
-    }, []);
+    }, [pushHistorySnapshot]);
 
     const addBlock = useCallback((afterId: string, type: BlockType = 'action') => {
+        pushHistorySnapshot(blocksRef.current);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
         const newBlock: ScriptBlock = { id: uuidv4(), type, content: '' };
         setBlocks(prev => {
             const index = prev.findIndex(b => b.id === afterId);
-            if (index === -1) return prev;
+            if (index === -1) return [...prev, newBlock];
             const newBlocks = [...prev];
             newBlocks.splice(index + 1, 0, newBlock);
             return newBlocks;
         });
         setFocusedId(newBlock.id);
-        setAutofocusId(newBlock.id);
-    }, []);
+        setAutofocusTarget({ id: newBlock.id, offset: 'start' });
+    }, [pushHistorySnapshot]);
 
     const changeType = useCallback((id: string, type: BlockType) => {
-        setBlocks(prev => prev.map(b => (b.id === id ? { ...b, type } : b)));
-    }, []);
+        pushHistorySnapshot(blocksRef.current);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+        setBlocks(prev => prev.map(b => {
+            if (b.id !== id) return b;
+            let nextContent = b.content;
+            if (type === 'parenthetical') {
+                const clean = nextContent.replace(/[()]/g, '');
+                nextContent = `(${clean})`;
+            }
+            return { ...b, type, content: nextContent };
+        }));
+    }, [pushHistorySnapshot]);
 
     const deleteBlock = useCallback((id: string) => {
-        let prevBlockId: string | null = null;
-        setBlocks(prev => {
-            const index = prev.findIndex(b => b.id === id);
-            if (index <= 0) return prev;
+        const currentBlocks = blocksRef.current;
+        const index = currentBlocks.findIndex(b => b.id === id);
+        if (index <= 0) return;
 
-            prevBlockId = prev[index - 1].id;
+        const prevBlock = currentBlocks[index - 1];
+        pushHistorySnapshot(currentBlocks);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+
+        // Synchronously move focus inside the user event so mobile keyboards stay open
+        const prevEditable = document.querySelector(`[data-block-id="${prevBlock.id}"] [contenteditable="true"]`) as HTMLElement | null;
+        prevEditable?.focus({ preventScroll: true });
+
+        setBlocks(prev => {
+            const idx = prev.findIndex(b => b.id === id);
+            if (idx <= 0) return prev;
             const newBlocks = [...prev];
-            newBlocks.splice(index, 1);
+            newBlocks.splice(idx, 1);
             return newBlocks;
         });
-        if (prevBlockId) {
-            setFocusedId(prevBlockId);
-            setAutofocusId(prevBlockId);
-        }
-    }, []);
+
+        setFocusedId(prevBlock.id);
+        setAutofocusTarget({ id: prevBlock.id, offset: 'end' });
+    }, [pushHistorySnapshot]);
 
     // Handle Enter key
     const handleEnter = useCallback((id: string, beforeContent: string, afterContent: string, sameType: boolean = false) => {
+        pushHistorySnapshot(blocksRef.current);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
         const newId = uuidv4();
         setBlocks(prev => {
             const index = prev.findIndex(b => b.id === id);
@@ -508,35 +671,74 @@ export function useEditor(scriptId?: string) {
             return newBlocks;
         });
         setFocusedId(newId);
-        setAutofocusId(newId);
-    }, []);
+        setAutofocusTarget({ id: newId, offset: 'start' });
+    }, [pushHistorySnapshot]);
 
-    // Handle Backspace at start of block
+    // Handle Backspace at start of block (removes empty block or merges with previous block and places caret at join/end)
     const handleBackspaceAtStart = useCallback((id: string) => {
-        let targetId: string | null = null;
-        setBlocks(prev => {
-            const index = prev.findIndex(b => b.id === id);
-            if (index <= 0) return prev;
+        const currentBlocks = blocksRef.current;
+        const index = currentBlocks.findIndex(b => b.id === id);
+        if (index <= 0) return;
 
-            const currentBlock = prev[index];
-            const prevBlock = prev[index - 1];
-            targetId = prevBlock.id;
+        const currentBlock = currentBlocks[index];
+        const prevBlock = currentBlocks[index - 1];
+        const cleanCurrent = currentBlock.type === 'parenthetical'
+            ? currentBlock.content.replace(/[()]/g, '').trim()
+            : currentBlock.content;
+        const caretOffset = cleanCurrent ? prevBlock.content.length : 'end';
+
+        pushHistorySnapshot(currentBlocks);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
+
+        // Synchronously focus the previous block & place caret at end inside the user gesture
+        // so mobile keyboards stay open and rapid Backspace key-repeat never hits offset 0
+        const allBlockNodes = document.querySelectorAll('[data-block-id]');
+        for (const node of allBlockNodes) {
+            if (node.getAttribute('data-block-id') === String(prevBlock.id)) {
+                const editable = node.querySelector('[contenteditable="true"]') as HTMLElement | null;
+                if (editable) {
+                    editable.focus({ preventScroll: true });
+                    const sel = window.getSelection();
+                    if (sel) {
+                        const range = document.createRange();
+                        range.selectNodeContents(editable);
+                        range.collapse(false);
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                }
+                break;
+            }
+        }
+
+        setBlocks(prev => {
+            const idx = prev.findIndex(b => b.id === id);
+            if (idx <= 0) return prev;
+
+            const curr = prev[idx];
+            const previous = prev[idx - 1];
+            const currText = curr.type === 'parenthetical'
+                ? curr.content.replace(/[()]/g, '').trim()
+                : curr.content;
 
             const newBlocks = [...prev];
-            const mergedContent = prevBlock.content + (prevBlock.content && currentBlock.content ? ' ' : '') + currentBlock.content;
+            const mergedContent = currText
+                ? previous.content + (previous.content ? ' ' : '') + currText
+                : previous.content;
 
-            newBlocks[index - 1] = { ...prevBlock, content: mergedContent };
-            newBlocks.splice(index, 1);
+            newBlocks[idx - 1] = { ...previous, content: mergedContent };
+            newBlocks.splice(idx, 1);
             return newBlocks;
         });
-        if (targetId) {
-            setFocusedId(targetId);
-            setAutofocusId(targetId);
-        }
-    }, []);
+
+        setFocusedId(prevBlock.id);
+        setAutofocusTarget({ id: prevBlock.id, offset: caretOffset });
+    }, [pushHistorySnapshot]);
 
     // Handle Tab to cycle block types
     const handleTab = useCallback((id: string) => {
+        pushHistorySnapshot(blocksRef.current);
+        lastTypingSnapshotRef.current = { blockId: '', timestamp: 0 };
         setBlocks(prev => prev.map(b => {
             if (b.id !== id) return b;
 
@@ -560,17 +762,24 @@ export function useEditor(scriptId?: string) {
 
             return { ...b, type: nextType, content: nextContent };
         }));
-    }, []);
+    }, [pushHistorySnapshot]);
 
     return {
         blocks,
         title,
         loading,
         saving,
+        lastSavedAt,
+        saveError,
         drafts,
         activeDraftId,
         activeDraft,
         availableScenes,
+        scriptStats,
+        canUndo: historyCounts.past > 0,
+        canRedo: historyCounts.future > 0,
+        undo,
+        redo,
         setTitle,
         saveScript,
         switchDraft,
@@ -587,7 +796,7 @@ export function useEditor(scriptId?: string) {
         handleTab,
         focusedId,
         setFocusedId,
-        autofocusId,
-        setAutofocusId
+        autofocusTarget,
+        setAutofocusTarget
     };
 }

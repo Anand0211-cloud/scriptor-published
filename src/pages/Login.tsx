@@ -4,8 +4,7 @@ import { supabase } from '../lib/supabase';
 import { AuthLayout } from '../auth/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Mail, Lock, Moon, Sun } from 'lucide-react';
-import { useTheme } from '../components/ThemeProvider';
+import { Mail, Lock } from 'lucide-react';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -13,7 +12,6 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
-    const { theme, setTheme } = useTheme();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,8 +26,8 @@ export default function Login() {
 
             if (error) throw error;
             navigate('/');
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Unable to sign in');
         } finally {
             setLoading(false);
         }
@@ -40,25 +38,11 @@ export default function Login() {
             title="Welcome Back"
             subtitle="Continue your storytelling journey."
         >
-            <Button
-                variant="ghost"
-                size="sm"
-                className="absolute top-4 right-4 h-9 w-9 p-0"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-                {theme === 'dark' ? (
-                    <Sun className="h-4 w-4" />
-                ) : (
-                    <Moon className="h-4 w-4" />
-                )}
-                <span className="sr-only">Toggle theme</span>
-            </Button>
-
-            <form className="space-y-6" onSubmit={handleLogin}>
+            <form className="space-y-5" onSubmit={handleLogin}>
                 {error && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-lg text-sm flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                        {error}
+                    <div className="bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm flex items-center gap-2.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
+                        <span>{error}</span>
                     </div>
                 )}
 
@@ -77,9 +61,15 @@ export default function Login() {
                         startIcon={<Mail className="h-4 w-4" />}
                     />
 
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-end">
-                            <Link to="/forgot-password" className="text-xs font-medium text-accent-400 hover:text-accent-300 transition-colors">
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Password
+                            </label>
+                            <Link
+                                to="/forgot-password"
+                                className="text-xs font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-500 dark:hover:text-accent-300 transition-colors"
+                            >
                                 Forgot password?
                             </Link>
                         </div>
@@ -90,7 +80,6 @@ export default function Login() {
                             autoComplete="current-password"
                             required
                             variant="glass"
-                            label="Password"
                             placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -99,7 +88,7 @@ export default function Login() {
                     </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-1">
                     <Button
                         type="submit"
                         disabled={loading}
@@ -116,19 +105,19 @@ export default function Login() {
             <div className="mt-8">
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200 dark:border-gray-700" />
+                        <div className="w-full border-t border-gray-200 dark:border-gray-800" />
                     </div>
-                    <div className="relative flex justify-center text-sm">
+                    <div className="relative flex justify-center text-xs">
                         <span className="px-4 bg-paper dark:bg-bg-primary text-gray-500">
-                            Don't have an account?
+                            Don&apos;t have an account?
                         </span>
                     </div>
                 </div>
 
-                <div className="mt-6 flex justify-center">
+                <div className="mt-5 flex justify-center">
                     <Link
                         to="/signup"
-                        className="text-sm font-semibold text-accent-400 hover:text-accent-300 transition-colors"
+                        className="text-sm font-semibold text-accent-600 dark:text-accent-400 hover:text-accent-500 dark:hover:text-accent-300 transition-colors"
                     >
                         Create your account &rarr;
                     </Link>

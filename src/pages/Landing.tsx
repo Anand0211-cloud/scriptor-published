@@ -1,30 +1,96 @@
 import { Link } from 'react-router-dom';
-import { Check, PenTool, Cloud, Download, ArrowRight, Star } from 'lucide-react';
+import {
+    PenTool,
+    Cloud,
+    Download,
+    ArrowRight,
+    Sparkles,
+    Mic,
+    Layers,
+    Smartphone,
+    Moon,
+    Sun,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTheme } from '../components/ThemeProvider';
 import logoImg from '../assets/logo.png';
 
+const FEATURES = [
+    {
+        icon: PenTool,
+        title: "Industry-Standard Formatting",
+        desc: "Scene headings, character cues, dialogue, parentheticals, and transitions formatted automatically with smart autocomplete.",
+    },
+    {
+        icon: Mic,
+        title: "Live Voice Dictation",
+        desc: "Speak dialogue or action hands-free with real-time audio visualization and element-aware screenplay formatting.",
+    },
+    {
+        icon: Layers,
+        title: "Multi-Draft Versioning",
+        desc: "Fork full clones, cherry-pick individual scenes into a new draft, rename, and switch versions effortlessly.",
+    },
+    {
+        icon: Smartphone,
+        title: "Built for Mobile & Desktop",
+        desc: "Write anywhere with a keyboard-synced formatting accessory bar, Night Paper mode, and thumb-friendly controls.",
+    },
+    {
+        icon: Download,
+        title: "WGA PDF & Fountain Export",
+        desc: "Export submission-ready paginated PDFs and universal .fountain files compatible with Final Draft and Beat.",
+    },
+    {
+        icon: Cloud,
+        title: "Instant Cloud Sync & Focus Mode",
+        desc: "Every beat auto-saves securely to the cloud with 60-step Undo/Redo and a distraction-free Zen Focus Mode.",
+    },
+];
+
 export default function Landing() {
+    const { resolvedTheme, setTheme } = useTheme();
+
     return (
-        <div className="bg-white dark:bg-gray-950 min-h-screen font-sans">
-            {/* Header */}
-            <header className="fixed w-full z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800">
+        <div className="bg-white dark:bg-bg-primary min-h-[100dvh] font-sans text-gray-900 dark:text-gray-100">
+            {/* Glass Header */}
+            <header className="fixed top-0 inset-x-0 z-50 bg-white/85 dark:bg-bg-primary/85 backdrop-blur-xl border-b border-gray-200/70 dark:border-gray-800/80 pt-safe">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-16">
-                        <Link to="/" className="flex items-center">
+                        <Link to="/" className="flex items-center shrink-0">
                             <img
                                 src={logoImg}
                                 alt="Cinemar Scripter"
-                                className="h-8 w-auto max-w-[170px] object-contain filter dark:brightness-100 brightness-75"
+                                className="h-8 sm:h-9 w-auto max-w-[160px] object-contain filter dark:brightness-100 brightness-75"
                             />
                         </Link>
-                        <nav className="hidden md:flex gap-8">
-                            <a href="#features" className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">Features</a>
-                            <a href="#" className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">Pricing</a>
-                            <a href="#" className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">About</a>
+                        <nav className="hidden md:flex items-center gap-8">
+                            <a href="#features" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
+                                Features
+                            </a>
+                            <a href="#preview" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
+                                Studio Preview
+                            </a>
                         </nav>
-                        <div className="flex items-center gap-4">
-                            <Link to="/login" className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">Log in</Link>
-                            <Link to="/signup" className="text-sm font-medium px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-all hover:shadow-glow">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                                className="h-9 w-9 rounded-xl bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer"
+                                aria-label="Toggle theme"
+                            >
+                                {resolvedTheme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-500" />}
+                            </button>
+                            <Link
+                                to="/login"
+                                className="text-xs sm:text-sm font-semibold px-3 py-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors"
+                            >
+                                Log in
+                            </Link>
+                            <Link
+                                to="/signup"
+                                className="text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2 bg-gradient-to-r from-accent-600 to-accent-500 hover:from-accent-500 hover:to-accent-400 text-white rounded-xl shadow-md shadow-accent-500/25 transition-all active:scale-95"
+                            >
                                 Get Started
                             </Link>
                         </div>
@@ -34,143 +100,136 @@ export default function Landing() {
 
             <main>
                 {/* Hero Section */}
-                <div className="pt-32 pb-16 sm:pt-40 sm:pb-24 lg:pb-32 overflow-hidden">
+                <section className="pt-28 pb-16 sm:pt-36 sm:pb-24 lg:pb-28 overflow-hidden relative">
+                    <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 w-[560px] h-[300px] rounded-full bg-accent-500/10 blur-3xl" />
+
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-                        <div className="lg:grid lg:grid-cols-12 lg:gap-8">
+                        <div className="lg:grid lg:grid-cols-12 lg:gap-10 items-center">
                             <motion.div
-                                initial={{ opacity: 0, y: 20 }}
+                                initial={{ opacity: 0, y: 18 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.8 }}
-                                className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left"
+                                transition={{ duration: 0.6 }}
+                                className="text-left sm:text-center lg:text-left lg:col-span-6"
                             >
-                                <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold tracking-wide uppercase mb-6 border border-indigo-100 dark:border-indigo-800">
-                                    <Star className="h-3 w-3 mr-2 fill-indigo-600 dark:fill-indigo-400" /> v1.0 is live
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent-500/10 text-accent-600 dark:text-accent-400 text-xs font-bold tracking-wide uppercase mb-5 border border-accent-500/20">
+                                    <Sparkles className="h-3.5 w-3.5" /> Cinemar Studio
                                 </div>
-                                <h1 className="text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white sm:text-5xl md:text-6xl lg:text-5xl xl:text-6xl">
-                                    <span className="block">Screenwriting for</span>
-                                    <span className="block text-indigo-600 dark:text-indigo-500">the modern auteur</span>
+                                <h1 className="text-3xl sm:text-5xl lg:text-5xl xl:text-6xl tracking-tight font-extrabold text-gray-900 dark:text-white leading-[1.1]">
+                                    Screenwriting built for{' '}
+                                    <span className="text-gradient">modern filmmakers</span>
                                 </h1>
-                                <p className="mt-3 text-base text-gray-500 dark:text-gray-400 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
-                                    Focus on your story with our distraction-free, cloud-based editor.
-                                    Industry-standard formatting, auto-save, and PDF export built for professionals.
+                                <p className="mt-4 sm:mt-5 text-base sm:text-lg text-gray-600 dark:text-gray-400 sm:max-w-xl sm:mx-auto lg:mx-0 leading-relaxed">
+                                    Write in flow on desktop or mobile with Hollywood-standard formatting, voice dictation, multi-draft versioning, and instant PDF &amp; Fountain export.
                                 </p>
-                                <div className="mt-8 sm:max-w-lg sm:mx-auto sm:text-center lg:text-left lg:mx-0 flex flex-col sm:flex-row gap-4">
+                                <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:justify-center lg:justify-start gap-3">
                                     <Link
                                         to="/signup"
-                                        className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 md:py-4 md:text-lg transition-all hover:shadow-glow hover:-translate-y-1"
+                                        className="inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-bold rounded-xl text-white bg-gradient-to-r from-accent-600 to-accent-500 hover:from-accent-500 hover:to-accent-400 shadow-lg shadow-accent-500/25 transition-all active:scale-95"
                                     >
-                                        Start Writing for Free
-                                        <ArrowRight className="ml-2 h-5 w-5" />
+                                        Start Writing Free
+                                        <ArrowRight className="ml-2 h-4.5 w-4.5" />
                                     </Link>
                                     <Link
                                         to="/login"
-                                        className="inline-flex items-center justify-center px-8 py-3 border border-gray-200 dark:border-gray-700 text-base font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 md:py-4 md:text-lg transition-colors"
+                                        className="inline-flex items-center justify-center px-7 py-3.5 border border-gray-200 dark:border-gray-800 text-sm sm:text-base font-semibold rounded-xl text-gray-700 dark:text-gray-200 bg-white dark:bg-bg-secondary hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                     >
-                                        Live Demo
+                                        Open Existing Studio
                                     </Link>
                                 </div>
                             </motion.div>
 
+                            {/* Screenplay Preview Card */}
                             <motion.div
-                                initial={{ opacity: 0, x: 20, rotate: 2 }}
-                                animate={{ opacity: 1, x: 0, rotate: -2 }}
-                                transition={{ duration: 1, delay: 0.2 }}
-                                className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center"
+                                id="preview"
+                                initial={{ opacity: 0, y: 24 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.7, delay: 0.12 }}
+                                className="mt-10 lg:mt-0 lg:col-span-6"
                             >
-                                <div className="relative mx-auto w-full rounded-lg shadow-2xl lg:max-w-md bg-gray-900 overflow-hidden ring-1 ring-white/10 transform hover:rotate-0 transition-transform duration-700">
-                                    <div className="absolute top-0 left-0 w-full h-8 bg-gray-800 flex items-center px-3 space-x-1.5 border-b border-gray-700">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-red-500/50"></div>
-                                        <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/50"></div>
-                                        <div className="w-2.5 h-2.5 rounded-full bg-green-500/50"></div>
+                                <div className="relative mx-auto w-full max-w-lg rounded-2xl shadow-2xl bg-[#111827] overflow-hidden ring-1 ring-gray-900/10 dark:ring-white/10">
+                                    <div className="h-9 bg-gray-900/90 flex items-center justify-between px-4 border-b border-gray-800">
+                                        <div className="flex items-center space-x-1.5">
+                                            <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
+                                            <div className="w-2.5 h-2.5 rounded-full bg-amber-500/70" />
+                                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
+                                        </div>
+                                        <span className="text-[11px] font-mono text-gray-400">ORBIT_ZERO.fountain — Draft 2</span>
+                                        <span className="text-[10px] font-semibold text-emerald-400">Saved</span>
                                     </div>
-                                    <div className="pt-12 px-8 pb-12 font-mono text-gray-300 text-xs leading-relaxed space-y-4 bg-gray-900">
-                                        <p><span className="text-gray-500">1.</span> <span className="text-white font-bold ml-4">INT. SPACESHIP - COCKPIT - DAY</span></p>
-                                        <p><span className="text-gray-500">2.</span> <span className="ml-4">Sparks fly. ALARM KLAXONS blare.</span></p>
-                                        <div className="flex justify-center"><span className="text-white font-bold tracking-wider">COMMANDER</span></div>
-                                        <div className="flex justify-center text-center px-8">We're losing containment! Reroute power to the main thrusters!</div>
-                                        <p><span className="text-gray-500">3.</span> <span className="ml-4">The ship SHUDDERS violently.</span></p>
-                                        <div className="flex justify-center"><span className="text-white font-bold tracking-wider">PILOT</span></div>
-                                        <div className="flex justify-center text-center px-8">I'm trying, but the controls are locked out!</div>
+                                    <div className="p-5 sm:p-8 font-mono text-gray-200 text-xs sm:text-[13px] leading-relaxed space-y-3.5 bg-[#121622]">
+                                        <p className="text-white font-bold uppercase">INT. SPACESHIP - COCKPIT - NIGHT</p>
+                                        <p className="text-gray-300">Sparks rain across the console. ALARM KLAXONS pulse red against the viewport.</p>
+                                        <div className="pl-[24%] text-accent-300 font-bold uppercase pt-1">COMMANDER</div>
+                                        <div className="pl-[10%] pr-[6%] text-gray-200">
+                                            We&apos;re losing containment! Reroute auxiliary power to the main thrusters!
+                                        </div>
+                                        <p className="text-gray-300 pt-1">The hull GROANS violently as stars tilt sideways.</p>
+                                        <div className="pl-[24%] text-accent-300 font-bold uppercase pt-1">PILOT</div>
+                                        <div className="pl-[16%] text-gray-400 italic">(gripping the yoke)</div>
+                                        <div className="pl-[10%] pr-[6%] text-gray-200">
+                                            Hold on — overriding manual lock now!
+                                        </div>
                                     </div>
                                 </div>
                             </motion.div>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                {/* Features Section */}
-                <div id="features" className="py-24 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-800">
+                {/* Features Grid */}
+                <section id="features" className="py-16 sm:py-24 bg-gray-50 dark:bg-bg-secondary/35 border-t border-gray-200/80 dark:border-gray-800/80">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="lg:text-center mb-16">
-                            <h2 className="text-base text-indigo-600 dark:text-indigo-400 font-semibold tracking-wide uppercase">Core Features</h2>
-                            <p className="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
-                                Everything you need to tell your story
+                        <div className="sm:text-center mb-12 sm:mb-16">
+                            <h2 className="text-xs font-bold text-accent-600 dark:text-accent-400 tracking-wider uppercase">
+                                Studio Capabilities
+                            </h2>
+                            <p className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                                Everything you need from fade in to final draft
                             </p>
-                            <p className="mt-4 max-w-2xl text-xl text-gray-500 dark:text-gray-400 lg:mx-auto">
-                                We handled the technical details so you can stay in the flow state.
+                            <p className="mt-3 max-w-2xl text-base sm:text-lg text-gray-500 dark:text-gray-400 sm:mx-auto">
+                                Engineered for writers who move seamlessly between phone, tablet, and desk.
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                            {[
-                                {
-                                    icon: PenTool,
-                                    title: "Smart Formatting",
-                                    desc: "Scene headings, dialogue, characters—formatted automatically as you type. No manual indentation required."
-                                },
-                                {
-                                    icon: Cloud,
-                                    title: "Cloud Sync",
-                                    desc: "Your scripts are saved instantly to the secure cloud. Access your work from any device, anywhere."
-                                },
-                                {
-                                    icon: Download,
-                                    title: "Ready for Export",
-                                    desc: "One-click PDF export that adheres to strict Hollywood industry standards, ready for submission."
-                                },
-                                {
-                                    icon: Check,
-                                    title: "Focus Mode",
-                                    desc: "A distraction-free interface that fades away everything except your words when you need to concentrate."
-                                }
-                            ].map((feature, idx) => (
-                                <motion.div
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                            {FEATURES.map((feature, idx) => (
+                                <div
                                     key={idx}
-                                    whileHover={{ y: -5 }}
-                                    className="relative p-8 bg-white dark:bg-gray-950 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-xl dark:hover:border-indigo-500/30 transition-all duration-300"
+                                    className="p-5 sm:p-6 bg-white dark:bg-bg-primary/90 rounded-2xl border border-gray-200/80 dark:border-gray-800 hover:border-accent-500/40 hover:shadow-lg transition-all duration-300"
                                 >
-                                    <div className="absolute top-8 left-8">
-                                        <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                                            <feature.icon className="h-6 w-6" aria-hidden="true" />
-                                        </div>
+                                    <div className="flex items-center justify-center h-11 w-11 rounded-xl bg-accent-500/10 border border-accent-500/20 text-accent-600 dark:text-accent-400 mb-4">
+                                        <feature.icon className="h-5 w-5" aria-hidden="true" />
                                     </div>
-                                    <div className="ml-20">
-                                        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
-                                        <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                                            {feature.desc}
-                                        </p>
-                                    </div>
-                                </motion.div>
+                                    <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-1.5">
+                                        {feature.title}
+                                    </h3>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                                        {feature.desc}
+                                    </p>
+                                </div>
                             ))}
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Footer */}
-                <footer className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 py-12">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center bg-gray-50 dark:bg-gray-950">
-                        <div className="flex items-center gap-3 mb-4 md:mb-0">
+                <footer className="bg-white dark:bg-bg-primary border-t border-gray-200/80 dark:border-gray-800/80 py-10 pb-safe">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div className="flex items-center gap-3">
                             <img
                                 src={logoImg}
                                 alt="Cinemar Scripter"
                                 className="h-6 w-auto max-w-[140px] object-contain filter dark:brightness-100 brightness-75"
                             />
-                            <span className="text-sm text-gray-500 dark:text-gray-500">© 2026</span>
+                            <span className="text-xs text-gray-500">© {new Date().getFullYear()} Cinemar Scripter</span>
                         </div>
-                        <div className="flex gap-8">
-                            <a href="#" className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">Twitter</a>
-                            <a href="#" className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">GitHub</a>
-                            <a href="#" className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">Discord</a>
+                        <div className="flex items-center gap-6 text-sm font-medium">
+                            <Link to="/login" className="text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors">
+                                Sign In
+                            </Link>
+                            <Link to="/signup" className="text-accent-600 dark:text-accent-400 hover:text-accent-500 transition-colors">
+                                Create Free Account
+                            </Link>
                         </div>
                     </div>
                 </footer>

@@ -1,38 +1,31 @@
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '../../lib/utils'; // Assuming utils exists, if not I'll create it later.
-
-// If cn utility doesn't exist, I will create it. 
-// For now, I'll assume standard shadcn-like structure or just use clsx/tailwind-merge directly if utils is missing. 
-// Checking previous file list, I saw `lib/supabase.ts`. I didn't see `utils.ts`. 
-// I will create `lib/utils.ts` in the next step if needed. 
-// For safety, I'll inline the class merging here or create the utils file immediately after.
-// Actually, `script-1/package.json` had `clsx` and `tailwind-merge`.
+import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-    "inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:pointer-events-none disabled:opacity-50 active:scale-95",
+    "inline-flex items-center justify-center rounded-xl text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-bg-primary disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97] cursor-pointer select-none",
     {
         variants: {
             variant: {
                 primary:
                     "bg-gradient-to-r from-accent-600 to-accent-500 text-white shadow-lg shadow-accent-500/25 hover:shadow-accent-500/40 hover:from-accent-500 hover:to-accent-400 border border-transparent",
                 secondary:
-                    "bg-gray-100 dark:bg-bg-tertiary text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 shadow-sm",
+                    "bg-gray-100 dark:bg-bg-tertiary text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700/80 hover:bg-gray-200 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 shadow-sm",
                 outline:
                     "border border-gray-200 dark:border-gray-700 bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-gray-100",
                 ghost:
                     "hover:bg-gray-100 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white",
                 danger:
-                    "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 hover:bg-red-500/20",
+                    "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 hover:bg-red-500/20",
                 glass:
-                    "bg-gray-100/50 dark:bg-white/5 backdrop-blur-md border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white hover:bg-gray-200/50 dark:hover:bg-white/10 shadow-lg"
+                    "bg-gray-100/70 dark:bg-white/5 backdrop-blur-md border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white hover:bg-gray-200/70 dark:hover:bg-white/10 shadow-sm"
             },
             size: {
-                default: "h-10 px-4 py-2",
-                sm: "h-9 rounded-md px-3",
-                lg: "h-11 rounded-md px-8 text-base",
-                icon: "h-10 w-10",
+                default: "h-11 sm:h-10 px-4 py-2",
+                sm: "h-10 sm:h-9 rounded-lg px-3.5 text-xs sm:text-sm",
+                lg: "h-12 sm:h-11 rounded-xl px-6 text-base",
+                icon: "h-10 w-10 rounded-xl",
             },
         },
         defaultVariants: {
@@ -57,7 +50,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 disabled={isLoading || props.disabled}
                 {...props}
             >
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin shrink-0" />}
                 {children}
             </button>
         );
@@ -65,4 +58,5 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants };

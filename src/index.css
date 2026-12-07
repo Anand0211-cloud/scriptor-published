@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
@@ -9,46 +9,118 @@
     --color-text-primary: 243 244 246;
     --color-text-secondary: 156 163 175;
     --color-accent: 217 70 239;
-    /* Fuchsia 500 */
+    color-scheme: light;
   }
 
-  /* Default to Dark Mode aesthetics, but keeping light mode override available */
+  .dark {
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     @apply bg-paper dark:bg-bg-primary text-gray-900 dark:text-gray-100 font-sans antialiased overflow-x-hidden selection:bg-accent-500/30;
+    overscroll-behavior-y: none;
   }
 
-  /* Screenplay Editor Specifics — Industry standard margins */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Screenplay Editor Specifics — Industry-standard formatting */
   .screenplay-page {
-    @apply bg-white text-black shadow-lg mx-auto mb-4 rounded-xl;
+    @apply bg-white text-black shadow-md mx-auto mb-3 rounded-2xl border border-gray-200/80;
     font-family: 'Courier Prime', 'Courier', monospace;
     width: 100%;
     max-width: 100%;
-    min-height: calc(100vh - 7rem);
-    /* Mobile padding: comfortable padding to maximize writing area on phone screens */
-    padding: 20px 16px 160px 16px;
+    min-height: calc(100dvh - 9.5rem);
+    /* Mobile: generous horizontal writing room with bottom breathing room above dock/keyboard */
+    padding: 20px 16px 140px 18px;
     font-size: 11.5pt;
-    line-height: 1.35;
+    line-height: 1.42;
     outline: none;
     box-sizing: border-box;
     overflow-wrap: break-word;
     word-break: break-word;
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   }
 
-  /* Desktop: industry standard page dimensions & margins */
+  /* Night Writing Paper Mode — soft low-glare studio paper for mobile & late-night sessions */
+  .screenplay-page.paper-night {
+    background-color: #121622;
+    color: #e5e7eb;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  }
+
+  .screenplay-page.paper-night [contenteditable]:empty:before {
+    color: #4b5563;
+  }
+
+  /* Desktop: Hollywood 8.5 x 11in screenplay dimensions & margins */
   @media (min-width: 768px) {
     .screenplay-page {
-      @apply shadow-2xl rounded-none mb-8;
+      @apply shadow-2xl rounded-sm mb-10 border-gray-200/90 dark:border-gray-800/60;
       width: 8.5in;
       min-height: 11in;
       padding: 1in 1in 1in 1.5in;
       font-size: 12pt;
-      line-height: normal;
+      line-height: 1.25;
     }
   }
 
   [contenteditable]:empty:before {
     content: attr(data-placeholder);
     color: #9ca3af;
+    pointer-events: none;
+  }
+
+  /* Refined custom scrollbars on pointer devices */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.35);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.6);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(75, 85, 99, 0.45);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: rgba(107, 114, 128, 0.7);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   @media print {
@@ -60,10 +132,15 @@
       display: none !important;
     }
 
-    .screenplay-page {
-      box-shadow: none;
-      margin: 0;
-      width: 100%;
+    .screenplay-page,
+    .screenplay-page.paper-night {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      box-shadow: none !important;
+      border: none !important;
+      margin: 0 !important;
+      width: 100% !important;
+      border-radius: 0 !important;
     }
   }
 }
@@ -74,15 +151,23 @@
   }
 
   .glass-panel {
-    @apply bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl;
+    @apply bg-white/80 dark:bg-gray-900/75 backdrop-blur-xl border border-gray-200/80 dark:border-white/10 shadow-xl;
   }
 
   .glass-input {
-    @apply bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:border-[#d946ef]/50 focus:ring-1 focus:ring-[#d946ef]/50 transition-all duration-300;
+    @apply bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d946ef]/60 focus:ring-1 focus:ring-[#d946ef]/50 transition-all duration-200;
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#e879f9] to-indigo-500;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#e879f9] via-fuchsia-500 to-indigo-500;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
   .scrollbar-hide::-webkit-scrollbar {
@@ -96,11 +181,65 @@
 
   /* Scroll-to highlight animation for navigator */
   .scroll-highlight {
-    animation: highlight-flash 1.5s ease-out;
+    animation: highlight-flash 1.6s ease-out;
   }
 
   @keyframes highlight-flash {
-    0% { background-color: rgba(99, 102, 241, 0.15); border-radius: 4px; }
-    100% { background-color: transparent; }
+    0% {
+      background-color: rgba(217, 70, 239, 0.32);
+      border-radius: 6px;
+    }
+    40% {
+      background-color: rgba(217, 70, 239, 0.18);
+      border-radius: 6px;
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  .animate-slide-in-left {
+    animation: slideInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-slide-in-right {
+    animation: slideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-sheet-up {
+    animation: sheetUp 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes slideInLeft {
+    from {
+      transform: translateX(-100%);
+      opacity: 0.6;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideInRight {
+    from {
+      transform: translateX(100%);
+      opacity: 0.6;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes sheetUp {
+    from {
+      transform: translateY(100%);
+      opacity: 0.7;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 }
